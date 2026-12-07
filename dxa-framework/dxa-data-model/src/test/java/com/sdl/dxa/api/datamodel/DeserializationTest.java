@@ -1,7 +1,7 @@
 package com.sdl.dxa.api.datamodel;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.sdl.dxa.api.datamodel.model.BinaryContentData;
 import com.sdl.dxa.api.datamodel.model.ContentModelData;
@@ -238,7 +238,7 @@ public class DeserializationTest {
         x2InnerCmd.put("key_inner_inner_2", "val_inner_inner");
         innerCmd.put("cmd_inner", x2InnerCmd);
 
-        ListWrapper listStrs = new ListWrapper<>(Lists.newArrayList("str1", "str2", "str3"));
+        ListWrapper<String> listStrs = new ListWrapper<>(Lists.newArrayList("str1", "str2", "str3"));
         x2InnerCmd.put("listStrs", listStrs);
 
         ContentModelData cmdInList = new ContentModelData();

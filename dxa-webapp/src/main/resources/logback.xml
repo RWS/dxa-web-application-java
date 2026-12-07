@@ -55,9 +55,6 @@
     <logger name="com.sdl.webapp" level="${log.level}">
         <appender-ref ref="appender.dxa"/>
     </logger>
-    <logger name="org.dd4t" level="${log.level}">
-        <appender-ref ref="appender.dxa"/>
-    </logger>
 
     <logger name="org.apache.http" level="INFO">
         <appender-ref ref="appender.dxa"/>

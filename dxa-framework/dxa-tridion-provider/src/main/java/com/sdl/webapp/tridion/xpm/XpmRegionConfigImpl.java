@@ -1,9 +1,10 @@
 package com.sdl.webapp.tridion.xpm;
 
-import com.fasterxml.jackson.core.Version;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.module.SimpleModule;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.Version;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.module.SimpleModule;
 import com.sdl.webapp.common.api.content.ContentProvider;
 import com.sdl.webapp.common.api.content.ContentProviderException;
 import com.sdl.webapp.common.api.content.StaticContentItem;
@@ -26,9 +27,6 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Component
-/**
- * <p>XpmRegionConfigImpl class.</p>
- */
 public class XpmRegionConfigImpl implements XpmRegionConfig {
     private static final Logger LOG = LoggerFactory.getLogger(XpmRegionConfigImpl.class);
 
@@ -51,7 +49,11 @@ public class XpmRegionConfigImpl implements XpmRegionConfig {
     public XpmRegionConfigImpl(ContentProvider contentProvider,
                                ObjectMapper objectMapper) {
         this.contentProvider = contentProvider;
-        this.objectMapper = objectMapper;
+        // Jackson 3 mappers are immutable: derive a dedicated mapper once, with the abstract type mappings registered
+        SimpleModule module = new SimpleModule("ComponentTypeMapper", Version.unknownVersion());
+        module.addAbstractTypeMapping(ComponentType.class, ComponentTypeImpl.class);
+        module.addAbstractTypeMapping(OccurrenceConstraint.class, OccurrenceConstraintImpl.class);
+        this.objectMapper = objectMapper.rebuild().addModule(module).build();
     }
 
     /**
@@ -88,17 +90,9 @@ public class XpmRegionConfigImpl implements XpmRegionConfig {
         }
         try (final InputStream in = item.getContent();) {
             message += " and path: " + localization.getPath() + " as " + REGIONS_PATH;
-            SimpleModule module = new SimpleModule("ComponentTypeMapper", Version.unknownVersion()) {
-                @Override
-                public Object getTypeId() {
-                    return this.getClass().getName();
-                }
-            };
-            module.addAbstractTypeMapping(ComponentType.class, ComponentTypeImpl.class);
-            module.addAbstractTypeMapping(OccurrenceConstraint.class, OccurrenceConstraintImpl.class);
-            objectMapper.registerModule(module); // important, otherwise won't have any effect on mapper's configuration
-            return objectMapper.readValue(in, new TypeReference<List<XpmRegionImpl>>() {});
-        } catch (IOException e) {
+            return objectMapper.readValue(in, new TypeReference<>() {
+            });
+        } catch (IOException | JacksonException e) {
             LOG.error(message, e);
             throw new DxaRuntimeException(message, e);
         }

@@ -1,40 +1,39 @@
 package com.sdl.dxa.tridion;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageConverters;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.client.RestTemplate;
-
-import java.util.stream.Collectors;
+import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
 @Configuration
 public class R2SpringConfiguration {
 
-    @Autowired
-    @Qualifier("dxaR2ObjectMapper")
-    private ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    @Bean
-    public RestTemplate modelServiceRestTemplate() {
-        RestTemplate restTemplate = new RestTemplate();
-        // replace the default JSON message converter with R2 on the right place in collection
-        restTemplate.setMessageConverters(
-                restTemplate.getMessageConverters().stream()
-                        .map(converter -> converter instanceof MappingJackson2HttpMessageConverter ?
-                                dxaR2MappingJackson2HttpMessageConverter() : converter)
-                        .collect(Collectors.toList()));
-        return restTemplate;
+    // Constructor injection: the Jackson 3 converter needs the mapper at construction time,
+    // so it cannot be set later from an @Autowired field.
+    public R2SpringConfiguration(@Qualifier("dxaR2ObjectMapper") JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     @Bean
-    public MappingJackson2HttpMessageConverter dxaR2MappingJackson2HttpMessageConverter() {
-        MappingJackson2HttpMessageConverter jsonConverter = new MappingJackson2HttpMessageConverter();
-        jsonConverter.setObjectMapper(objectMapper);
-        return jsonConverter;
+    public RestTemplate modelServiceRestTemplate() {
+        // Spring 7 replaces the default JSON converter for us -- no need to walk the
+        // converter list looking for the one to swap out.
+        return new RestTemplate(HttpMessageConverters.forClient()
+                .registerDefaults()
+                .withJsonConverter(dxaR2JacksonJsonHttpMessageConverter())
+                .build());
+    }
+
+    @Bean
+    public JacksonJsonHttpMessageConverter dxaR2JacksonJsonHttpMessageConverter() {
+        // 7.0: the mapper is a constructor argument; there is no setObjectMapper(..)
+        return new JacksonJsonHttpMessageConverter(jsonMapper);
     }
 }

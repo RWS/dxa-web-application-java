@@ -1,6 +1,6 @@
 package com.sdl.webapp.common.api.serialization.json.filter;
 
-import com.fasterxml.jackson.databind.ser.PropertyWriter;
+import tools.jackson.databind.ser.PropertyWriter;
 import com.google.common.base.Splitter;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;

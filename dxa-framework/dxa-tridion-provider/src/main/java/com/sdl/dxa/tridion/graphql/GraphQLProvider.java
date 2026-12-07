@@ -1,8 +1,8 @@
 package com.sdl.dxa.tridion.graphql;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.sdl.dxa.api.datamodel.model.EntityModelData;
 import com.sdl.dxa.common.dto.EntityRequestDto;
 import com.sdl.dxa.common.dto.PageRequestDto;
@@ -23,8 +23,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
-
-import java.io.IOException;
 
 import static com.sdl.dxa.common.util.PathUtils.normalizePathToDefaults;
 import static com.sdl.web.pca.client.contentmodel.enums.ContentNamespace.Sites;
@@ -97,7 +95,7 @@ public class GraphQLProvider {
                 result = mapToType(type, pageNode);
             }
         }
-        catch (IOException e) {
+        catch (JacksonException e) {
             // Keeping this for users who may override the Jackson version and utilize a version prior to 2.18.3
             String pathToDefaults = normalizePathToDefaults(pageRequest.getPath(), true);
             log.info("Page not found by " + pageRequest + ", trying to find it by path " + pathToDefaults);
@@ -114,7 +112,7 @@ public class GraphQLProvider {
                         null);
                 result = mapToType(type, node);
             }
-            catch (IOException ex) {
+            catch (JacksonException ex) {
                 if (log.isTraceEnabled()) {
                     log.trace("Response for request " + pageRequest + " is " + node, e);
                 }
@@ -144,7 +142,7 @@ public class GraphQLProvider {
         T result = null;
         try {
             result = mapToType(type, pageNode);
-        } catch (IOException ex) {
+        } catch (JacksonException ex) {
             throw new PageNotFoundException(String.format("Item '%d' not found for Localization '%d'", pageId, publicationId), ex);
         }
         return result;
@@ -168,7 +166,7 @@ public class GraphQLProvider {
                 log.trace("Loaded '{}' for entityId '{}'", modelData, entityRequest.getComponentId());
             }
             return modelData;
-        } catch (IOException e) {
+        } catch (JacksonException e) {
             if (log.isTraceEnabled()) {
                 log.trace("Response for request " + entityRequest + " is " + node, e);
             }
@@ -176,7 +174,7 @@ public class GraphQLProvider {
         }
     }
 
-    private <T> T mapToType(Class<T> type, JsonNode result) throws JsonProcessingException {
+    private <T> T mapToType(Class<T> type, JsonNode result) throws JacksonException {
         if (type.equals(String.class)) {
             return (T) result.toString();
         }

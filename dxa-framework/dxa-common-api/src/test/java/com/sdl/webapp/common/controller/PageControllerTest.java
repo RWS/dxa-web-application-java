@@ -1,6 +1,5 @@
 package com.sdl.webapp.common.controller;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.google.common.base.Splitter;
 import com.sdl.webapp.common.api.WebRequestContext;
 import com.sdl.webapp.common.api.content.LinkResolver;
@@ -19,7 +18,6 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class PageControllerTest {
@@ -37,7 +35,7 @@ public class PageControllerTest {
     private PageController pageController;
 
     @Test
-    public void shouldSetIgnoreForXpmForNavigationJson() throws JsonProcessingException, NavigationProviderException {
+    public void shouldSetIgnoreForXpmForNavigationJson() throws NavigationProviderException {
         //given
         MockHttpServletRequest request = new MockHttpServletRequest();
 

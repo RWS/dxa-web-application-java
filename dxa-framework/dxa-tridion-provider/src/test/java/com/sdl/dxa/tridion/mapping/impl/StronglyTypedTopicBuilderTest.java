@@ -1,7 +1,7 @@
 package com.sdl.dxa.tridion.mapping.impl;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.sdl.dxa.DxaSpringInitialization;
 import com.sdl.dxa.IshModuleInitializer;
@@ -281,7 +281,7 @@ public class StronglyTypedTopicBuilderTest {
             json = objectMapper.writeValueAsString(objectToSerialize);
             System.out.println("---- JSON Representation of " + objectToSerialize.getClass().getName() + "----");
             System.out.println(json);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             fail(e.getMessage());
         }
     }

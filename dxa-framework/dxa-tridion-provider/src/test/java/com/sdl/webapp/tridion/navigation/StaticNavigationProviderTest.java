@@ -1,6 +1,7 @@
 package com.sdl.webapp.tridion.navigation;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.google.common.collect.Lists;
 import com.sdl.dxa.DxaSpringInitialization;
 import com.sdl.dxa.common.dto.PageRequestDto;
@@ -163,7 +164,7 @@ public class StaticNavigationProviderTest {
     public void shouldRethrowExceptionInGetNavigationModel2() throws NavigationProviderException, IOException {
         Assertions.assertThrows(NavigationProviderException.class, () -> {
             //given
-            when(objectMapper.readValue(any(InputStream.class), any(Class.class))).thenThrow(IOException.class);
+            when(objectMapper.readValue(any(InputStream.class), any(Class.class))).thenThrow(new JacksonException("boom") {});
 
             //when
             provider.getNavigationModel(localization);

@@ -1,8 +1,8 @@
 package com.sdl.dxa.api.datamodel.model;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.JsonNodeType;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.JsonNodeType;
 import com.sdl.dxa.api.datamodel.DataModelSpringConfiguration;
 import org.joda.time.DateTime;
 import org.joda.time.format.ISODateTimeFormat;

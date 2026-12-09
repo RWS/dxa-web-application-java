@@ -1,6 +1,6 @@
 package com.sdl.dxa;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import com.sdl.webapp.common.api.contextengine.ContextEngine;
 import com.sdl.webapp.common.util.ApplicationContextHolder;
 import com.sdl.webapp.common.util.InitializationUtils;
@@ -19,7 +19,6 @@ import org.springframework.core.Ordered;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.junit.jupiter.SpringExtension;
-import org.springframework.test.context.junit4.SpringJUnit4ClassRunner;
 import org.springframework.web.servlet.View;
 import org.springframework.web.servlet.ViewResolver;
 import org.springframework.web.servlet.view.InternalResourceView;
@@ -91,8 +90,8 @@ public class DxaSpringInitializationTest {
         View view2 = forwardRedirectViewResolver.resolveViewName("forward:ForwardTestView", Locale.getDefault());
 
         //then
-        assertTrue(view instanceof RedirectView);
-        assertTrue(view2 instanceof InternalResourceView);
+        assertInstanceOf(RedirectView.class, view);
+        assertInstanceOf(InternalResourceView.class, view2);
         assertEquals("RedirectTestView", ((RedirectView) view).getUrl());
         assertEquals("ForwardTestView", ((InternalResourceView) view2).getUrl());
     }

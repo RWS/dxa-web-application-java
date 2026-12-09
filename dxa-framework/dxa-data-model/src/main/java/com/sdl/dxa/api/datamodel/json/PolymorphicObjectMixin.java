@@ -1,9 +1,9 @@
 package com.sdl.dxa.api.datamodel.json;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.annotation.JsonTypeIdResolver;
-import com.fasterxml.jackson.databind.annotation.JsonTypeResolver;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.annotation.JsonTypeIdResolver;
+import tools.jackson.databind.annotation.JsonTypeResolver;
 
 import static com.sdl.dxa.api.datamodel.Constants.DOLLAR_TYPE;
 

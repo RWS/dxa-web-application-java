@@ -33,7 +33,6 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import static com.sdl.web.preview.session.SessionItemState.LOADED;
 import static com.sdl.web.preview.util.ObjectKeyUtil.buildObjectKey;
@@ -59,8 +58,8 @@ public class ClientPageContentFilter extends PageContentFilter {
     private PreviewFileLocationResolver locationResolver;
     private DynamicMetaRetriever metaRetriever;
 
-    private CommonSessionManager sessionManager = ClientSessionManagerHolder.getCommonSessionManager();
-    private SessionContentHandler sessionContentHandler = ClientSessionContentHandler.getInstance();
+    private final CommonSessionManager sessionManager = ClientSessionManagerHolder.getCommonSessionManager();
+    private final SessionContentHandler sessionContentHandler = ClientSessionContentHandler.getInstance();
 
     @Override
     protected void doInit() throws SessionHandlingException {
@@ -118,7 +117,7 @@ public class ClientPageContentFilter extends PageContentFilter {
 
         if (!componentPresentations.isEmpty()) {
             putToClaimStoreIfAvailable(SESSION_COMPONENT_PRESENTATION_FULL_PATHS,
-                    componentPresentations.stream().collect(Collectors.joining(SEPARATOR)));
+                    String.join(SEPARATOR, componentPresentations));
         }
     }
 

@@ -2,10 +2,11 @@ package com.sdl.dxa.api.datamodel.json;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonTypeName;
-import com.fasterxml.jackson.databind.DatabindContext;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.jsontype.impl.TypeIdResolverBase;
-import com.fasterxml.jackson.databind.type.TypeFactory;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.DatabindContext;
+import tools.jackson.databind.JavaType;
+import tools.jackson.databind.jsontype.impl.TypeIdResolverBase;
+import tools.jackson.databind.type.TypeFactory;
 import com.google.common.primitives.Primitives;
 import com.sdl.dxa.api.datamodel.Constants;
 import com.sdl.dxa.api.datamodel.DataModelSpringConfiguration;
@@ -22,10 +23,10 @@ import org.springframework.core.type.filter.AnnotationTypeFilter;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Objects;
 import java.util.stream.Stream;
 
-import static com.fasterxml.jackson.databind.type.TypeFactory.unknownType;
+import static tools.jackson.databind.type.TypeFactory.unknownType;
 import static com.sdl.dxa.api.datamodel.Constants.UNKNOWN_TYPE;
 import static org.apache.commons.lang3.StringUtils.defaultIfBlank;
 import static org.apache.commons.lang3.StringUtils.isEmpty;
@@ -47,6 +48,8 @@ public class ModelDataTypeIdResolver extends TypeIdResolverBase {
 
     private static final Map<String, JavaType> BASIC_MAPPING = new HashMap<>();
 
+    private static final TypeFactory TYPE_FACTORY = TypeFactory.createDefaultInstance();
+
     static {
         addMapping(String.class.getSimpleName(), String.class, null);
         Primitives.allWrapperTypes().forEach(aClass -> addMapping(aClass.getSimpleName(), aClass, null));
@@ -57,7 +60,7 @@ public class ModelDataTypeIdResolver extends TypeIdResolverBase {
         scanner.findCandidateComponents(DataModelSpringConfiguration.class.getPackage().getName())
                 .forEach(type -> {
                     try {
-                        Class<?> aClass = forName(type.getBeanClassName(), getDefaultClassLoader());
+                        Class<?> aClass = forName(Objects.requireNonNull(type.getBeanClassName()), getDefaultClassLoader());
                         JsonTypeName typeName = aClass.getAnnotation(JsonTypeName.class);
                         addMapping(defaultIfBlank(typeName.value(), aClass.getSimpleName()), aClass, null);
                     } catch (ClassNotFoundException e) {
@@ -69,25 +72,25 @@ public class ModelDataTypeIdResolver extends TypeIdResolverBase {
         BASIC_MAPPING.entrySet().stream()
                 .filter(entry -> !entry.getKey().contains(Constants.LIST_MARKER))
                 .filter(entry -> !BASIC_MAPPING.containsKey(entry.getKey() + Constants.LIST_MARKER))
-                .collect(Collectors.toList())
+                .toList()
                 .forEach(entry -> addMapping(entry.getKey() + Constants.LIST_MARKER, ListWrapper.class, entry.getValue().getRawClass()));
     }
 
     private static void addMapping(String classId, Class<?> basicClass, Class<?> genericClass) {
         JavaType javaType = genericClass == null ?
-                TypeFactory.defaultInstance().constructSpecializedType(unknownType(), basicClass) :
-                TypeFactory.defaultInstance().constructParametricType(basicClass, genericClass);
+                TYPE_FACTORY.constructSpecializedType(unknownType(), basicClass) :
+                TYPE_FACTORY.constructParametricType(basicClass, genericClass);
         BASIC_MAPPING.put(classId, javaType);
         log.trace("Added mapping for polymorphic deserialization {} <-> {}", classId, javaType);
     }
 
     @Override
-    public String idFromValue(Object value) {
+    public String idFromValue(DatabindContext context, Object value) throws JacksonException {
         return getIdFromValue(value);
     }
 
     @Override
-    public String idFromValueAndType(Object value, Class<?> suggestedType) {
+    public String idFromValueAndType(DatabindContext context, Object value, Class<?> suggestedType) throws JacksonException {
         return getIdFromValue(value);
     }
 
@@ -109,8 +112,8 @@ public class ModelDataTypeIdResolver extends TypeIdResolverBase {
             return annotation.value();
         }
 
-        if (value instanceof ListWrapper && !((ListWrapper) value).empty()) {
-            Object firstValue = ((ListWrapper) value).get(0);
+        if (value instanceof ListWrapper && !((ListWrapper<?>) value).empty()) {
+            Object firstValue = ((ListWrapper<?>) value).get(0);
 
             log.debug("Need to guess list type, use first element for this, it defines the whole list type");
             String typeId = firstValue instanceof HandlesHierarchyTypeInformation ?
@@ -135,7 +138,7 @@ public class ModelDataTypeIdResolver extends TypeIdResolverBase {
         JavaType javaType = BASIC_MAPPING.get(id);
         if (javaType == null) {
             log.debug("Found id = {} which we don't know, create a content holder to just save the data", id);
-            return TypeFactory.defaultInstance().constructSpecializedType(unknownType(), UnknownModelData.class);
+            return TYPE_FACTORY.constructSpecializedType(unknownType(), UnknownModelData.class);
         }
         log.trace("Type ID '{}' is mapped to '{}'", id, javaType);
         return javaType;

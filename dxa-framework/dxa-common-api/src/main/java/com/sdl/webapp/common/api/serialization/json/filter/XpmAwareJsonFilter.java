@@ -1,7 +1,7 @@
 package com.sdl.webapp.common.api.serialization.json.filter;
 
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter;
-import com.fasterxml.jackson.databind.ser.PropertyWriter;
+import tools.jackson.databind.ser.BeanPropertyWriter;
+import tools.jackson.databind.ser.PropertyWriter;
 import com.sdl.webapp.common.api.WebRequestContext;
 import com.sdl.webapp.common.api.serialization.json.DxaViewModelJsonPropertyFilter;
 import com.sdl.webapp.common.api.serialization.json.annotation.JsonXpmAware;

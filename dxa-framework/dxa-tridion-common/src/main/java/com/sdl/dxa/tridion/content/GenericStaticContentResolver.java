@@ -74,10 +74,9 @@ public abstract class GenericStaticContentResolver implements StaticContentResol
     @NotNull
     private StaticContentItem getStaticContentFileByPath(String path, StaticContentRequestDto requestDto) throws ContentProviderException {
         final Path parentPath = Paths.get(getPublicationPath(requestDto.getLocalizationId())).normalize();
-        final Path parentRelativePath = parentPath.subpath(0, parentPath.getNameCount() - 1);
         final Path normalized_path = Paths.get(path).normalize();
 
-        final File file = getFile(parentPath, normalized_path, parentRelativePath);
+        final File file = getFile(parentPath, normalized_path);
         log.trace("getStaticContentFileByPath: {}", file.getAbsolutePath());
 
         final ImageUtils.StaticContentPathInfo pathInfo = new ImageUtils.StaticContentPathInfo(path);
@@ -87,21 +86,14 @@ public abstract class GenericStaticContentResolver implements StaticContentResol
     }
 
     @NotNull
-    private static File getFile(Path parentPath, Path normalized_path, Path parentRelativePath) throws ContentProviderException {
-        final File file = new File(parentPath.toString(), normalized_path.toString());
-        final Path filePath = file.toPath();
-        final Path fileRelativePath = filePath.subpath(0, filePath.getNameCount()-1);
-
-        try {
-            if (!fileRelativePath.startsWith(parentRelativePath)) {
-                throw new ContentProviderException("The path to the static file not starting with the expected " +
-                        "parent path. [" + file.getCanonicalPath() + "]");
-            }
+    private static File getFile(Path parentPath, Path normalized_path) throws ContentProviderException {
+        // Resolve against the publication folder and normalize, so ".." segments are collapsed before the check
+        final Path resolved = new File(parentPath.toString(), normalized_path.toString()).toPath().normalize();
+        if (!resolved.startsWith(parentPath)) {
+            throw new ContentProviderException("The path to the static file is outside of the expected " +
+                    "parent path. [" + resolved + "]");
         }
-        catch(IOException ioException) {
-            throw new ContentProviderException(ioException);
-        }
-        return file;
+        return resolved.toFile();
     }
 
     protected String prependFullUrlIfNeeded(String path, String baseUrl) {

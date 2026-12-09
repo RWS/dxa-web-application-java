@@ -1,7 +1,7 @@
 package com.sdl.webapp.common.api.serialization.json;
 
-import com.fasterxml.jackson.databind.ser.PropertyWriter;
-import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
+import tools.jackson.databind.ser.PropertyWriter;
+import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
 import com.sdl.webapp.common.api.model.AbstractViewModel;
 import com.sdl.webapp.common.views.JsonView;
 

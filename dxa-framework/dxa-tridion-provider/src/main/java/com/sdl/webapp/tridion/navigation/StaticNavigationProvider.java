@@ -1,6 +1,7 @@
 package com.sdl.webapp.tridion.navigation;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.sdl.dxa.common.dto.PageRequestDto;
 import com.sdl.dxa.common.util.PathUtils;
 import com.sdl.dxa.modelservice.service.ModelServiceProvider;
@@ -18,7 +19,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.io.ByteArrayInputStream;
-import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -113,7 +113,7 @@ public class StaticNavigationProvider implements NavigationProvider {
             final String path = localization.localizePath(navigationModelUrl);
 
             return resolveLinks(objectMapper.readValue(getPageContent(path, localization), SitemapItem.class), localization);
-        } catch (ContentProviderException | IOException e) {
+        } catch (ContentProviderException | JacksonException e) {
             throw new NavigationProviderException("Exception while loading navigation model", e);
         }
     }

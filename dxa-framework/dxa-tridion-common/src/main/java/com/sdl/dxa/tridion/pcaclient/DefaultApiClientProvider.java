@@ -1,7 +1,7 @@
 package com.sdl.dxa.tridion.pcaclient;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.sdl.dxa.caching.NamedCacheProvider;
 import com.sdl.dxa.caching.statistics.CacheStatisticsProvider;
 import com.sdl.web.pca.client.ApiClient;
@@ -156,7 +156,7 @@ public class DefaultApiClientProvider implements ApiClientProvider {
             try {
                 String jsonValue = mapper.writeValueAsString(claim.getValue());
                 value.setValue(jsonValue);
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 throw new ApiClientConfigurationException("Unable to serialize claim " + claim.getKey().toString(), e);
             }
             client.getGlobalContextData().addClaimValue(value);

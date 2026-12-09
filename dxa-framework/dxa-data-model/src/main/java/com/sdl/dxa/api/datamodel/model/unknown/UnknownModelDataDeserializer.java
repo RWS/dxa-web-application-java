@@ -1,22 +1,21 @@
 package com.sdl.dxa.api.datamodel.model.unknown;
 
-import com.fasterxml.jackson.core.JsonParser;
-import com.fasterxml.jackson.core.JsonToken;
-import com.fasterxml.jackson.databind.DeserializationContext;
-import com.fasterxml.jackson.databind.JsonDeserializer;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.JsonParser;
+import tools.jackson.core.JsonToken;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.ValueDeserializer;
 
-import java.io.IOException;
-
-public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelData> {
+public class UnknownModelDataDeserializer extends ValueDeserializer<UnknownModelData> {
 
     @Override
-    public UnknownModelData deserialize(JsonParser p, DeserializationContext ctxt) throws IOException {
+    public UnknownModelData deserialize(JsonParser p, DeserializationContext context) throws JacksonException {
         StringBuilder builder = new StringBuilder();
-        deserializeFromStructure(p, ctxt, builder);
+        deserializeFromStructure(p, context, builder);
         return new UnknownModelData(builder.toString());
     }
 
-    private void deserializeFromStructure(JsonParser p, DeserializationContext ctxt, StringBuilder builder) throws IOException {
+    private void deserializeFromStructure(JsonParser p, DeserializationContext context, StringBuilder builder) {
         // ok, start parsing a structure
         while (p.hasCurrentToken()) {
             JsonToken token = p.currentToken();
@@ -30,7 +29,7 @@ public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelD
             if (token.isStructStart()) {
                 // but first we need to write its start token since this time we're a caller
                 deserializeFromAny(p, builder, token);
-                deserializeFromStructure(p, ctxt, builder);
+                deserializeFromStructure(p, context, builder);
             }
 
             // and of course we parse the rest (fields, values and end symbols of nested structures)
@@ -38,22 +37,22 @@ public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelD
         }
     }
 
-    private void deserializeFromAny(JsonParser p, StringBuilder builder, JsonToken token) throws IOException {
+    private void deserializeFromAny(JsonParser p, StringBuilder builder, JsonToken token) {
         // JSON always has quotes for field names and string constants
-        boolean needToWrapWithQuotes = token == JsonToken.VALUE_STRING || token == JsonToken.FIELD_NAME;
+        boolean needToWrapWithQuotes = token == JsonToken.VALUE_STRING || token == JsonToken.PROPERTY_NAME;
         if (needToWrapWithQuotes) {
             builder.append("\"");
         }
 
         // whatever we got here, just write it as text
-        builder.append(p.getText());
+        builder.append(p.getString());
 
         if (needToWrapWithQuotes) {
             builder.append("\"");
         }
 
         // if we just parsed a field name, we always expect value after, so we need ":"
-        if (token == JsonToken.FIELD_NAME) {
+        if (token == JsonToken.PROPERTY_NAME) {
             builder.append(":");
         }
 
@@ -61,7 +60,7 @@ public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelD
         nextToken(p, builder);
     }
 
-    private void nextToken(JsonParser p, StringBuilder builder) throws IOException {
+    private void nextToken(JsonParser p, StringBuilder builder) {
         // check is we need a comma between two tokens
         if (isCommaNeeded(p.currentToken(), p.nextToken())) {
             builder.append(",");
@@ -70,7 +69,7 @@ public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelD
 
     private boolean isCommaNeeded(JsonToken previousToken, JsonToken nextToken) {
         // we need comma if we are in the middle of an object and next will be another field name
-        if (!previousToken.isStructStart() && nextToken == JsonToken.FIELD_NAME) {
+        if (!previousToken.isStructStart() && nextToken == JsonToken.PROPERTY_NAME) {
             return true;
         }
 
@@ -95,6 +94,6 @@ public class UnknownModelDataDeserializer extends JsonDeserializer<UnknownModelD
 
     // no structure start/end and not a field
     private boolean isValueToken(JsonToken previousToken) {
-        return !(previousToken.isStructEnd() || previousToken.isStructStart() || previousToken == JsonToken.FIELD_NAME);
+        return !(previousToken.isStructEnd() || previousToken.isStructStart() || previousToken == JsonToken.PROPERTY_NAME);
     }
 }

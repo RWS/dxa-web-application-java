@@ -2,12 +2,6 @@ package com.sdl.dxa;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.databind.*;
-import com.fasterxml.jackson.databind.ser.FilterProvider;
-import com.fasterxml.jackson.databind.ser.impl.SimpleFilterProvider;
-import com.fasterxml.jackson.databind.util.StdDateFormat;
-import com.fasterxml.jackson.datatype.joda.JodaModule;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.sdl.dxa.api.datamodel.Constants;
 import com.sdl.dxa.api.datamodel.DataModelSpringConfiguration;
 import com.sdl.dxa.api.datamodel.json.ModelDataTypeIdResolver;
@@ -19,9 +13,9 @@ import com.sdl.webapp.common.api.serialization.json.DxaViewModelJsonChainFilter;
 import com.sdl.webapp.common.util.ApplicationContextHolder;
 import com.sdl.webapp.common.util.InitializationUtils;
 import com.sdl.webapp.common.views.AtomView;
-import com.sdl.webapp.common.views.JsonView;
 import com.sdl.webapp.common.views.RssView;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
 import org.springframework.context.support.PropertySourcesPlaceholderConfigurer;
@@ -35,8 +29,18 @@ import org.springframework.web.servlet.view.BeanNameViewResolver;
 import org.springframework.web.servlet.view.InternalResourceViewResolver;
 import org.springframework.web.servlet.view.JstlView;
 import org.springframework.web.servlet.view.UrlBasedViewResolver;
+import org.springframework.web.servlet.view.json.JacksonJsonView;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.PropertyNamingStrategies;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.ser.FilterProvider;
+import tools.jackson.databind.ser.std.SimpleFilterProvider;
+import tools.jackson.databind.util.StdDateFormat;
+import tools.jackson.datatype.joda.JodaModule;
 
 import java.util.Locale;
+import java.util.Objects;
 
 import static com.sdl.webapp.common.api.serialization.json.DxaViewModelJsonChainFilter.FILTER_NAME;
 import static com.sdl.webapp.common.util.InitializationUtils.traceBeanInitialization;
@@ -49,7 +53,6 @@ import static org.springframework.util.ClassUtils.getDefaultClassLoader;
  * <p>If imported to a custom Spring context, fully initializes DXA.</p>
  */
 @Configuration
-//todo dxa2 rename com.sdl.webapp to com.sdl.dxa
 @ComponentScan(basePackages = {"com.sdl.webapp", "com.sdl.dxa"})
 @Slf4j
 public class DxaSpringInitialization {
@@ -78,7 +81,7 @@ public class DxaSpringInitialization {
     public ViewResolver forwardRedirectViewResolver() {
         UrlBasedViewResolver viewResolver = new UrlBasedViewResolver() {
             @Override
-            public View resolveViewName(String viewName, Locale locale) throws Exception {
+            public View resolveViewName(String viewName, @NonNull Locale locale) throws Exception {
                 if (viewName.startsWith(FORWARD_URL_PREFIX) || viewName.startsWith(REDIRECT_URL_PREFIX)) {
                     return super.resolveViewName(viewName, locale);
                 }
@@ -158,47 +161,57 @@ public class DxaSpringInitialization {
     }
 
     @Bean(name = "jsonFeedView")
-    public JsonView jsonFeedView() {
-        JsonView jsonView = new JsonView();
+    public JacksonJsonView jsonFeedView() {
+        JacksonJsonView jsonView = new JacksonJsonView();
         jsonView.setExtractValueFromSingleKeyModel(true);
         traceBeanInitialization(jsonView);
         return jsonView;
     }
 
+    /**
+     * Jackson 3: the mapper is immutable, so everything is configured on a {@link JsonMapper.Builder}.
+     * Returns {@code JsonMapper} (a subtype of {@code ObjectMapper}) because Spring's Jackson 3
+     * converters require the format-specific type.
+     */
     @Bean
     @Primary
-    public ObjectMapper objectMapper() {
-        ObjectMapper objectMapper = new ObjectMapper();
-
-        objectMapper.registerModule(new JodaModule());
-        objectMapper.registerModule(new JavaTimeModule());
-        objectMapper.setFilterProvider(jsonFilterProvider());
-        objectMapper.setDateFormat(new StdDateFormat());
-        objectMapper.configure(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS, false);
-        objectMapper.setPropertyNamingStrategy(PropertyNamingStrategies.UPPER_CAMEL_CASE);
-        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
-        objectMapper.setSerializationInclusion(JsonInclude.Include.NON_ABSENT);
+    public JsonMapper objectMapper() {
+        final JsonMapper.Builder builder = JsonMapper.builder()
+                .addModule(new JodaModule())
+                .filterProvider(jsonFilterProvider())
+                .defaultDateFormat(new StdDateFormat())
+                .configure(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS, false)
+                .propertyNamingStrategy(PropertyNamingStrategies.UPPER_CAMEL_CASE)
+                .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+                .changeDefaultPropertyInclusion(incl -> incl.withValueInclusion(JsonInclude.Include.NON_ABSENT))
+                .changeDefaultPropertyInclusion(incl -> incl.withContentInclusion(JsonInclude.Include.NON_ABSENT));
 
         ClassPathScanningCandidateComponentProvider scanner = new ClassPathScanningCandidateComponentProvider(false);
         scanner.addIncludeFilter(new AnnotationTypeFilter(Polymorphic.class));
         scanner.findCandidateComponents(DataModelSpringConfiguration.class.getPackage().getName())
                 .forEach(type -> {
                     try {
-                        Class<?> aClass = forName(type.getBeanClassName(), getDefaultClassLoader());
-                        objectMapper.addMixIn(aClass, PolymorphicObjectMixin.class);
+                        Class<?> aClass = forName(Objects.requireNonNull(type.getBeanClassName()), getDefaultClassLoader());
+                        builder.addMixIn(aClass, PolymorphicObjectMixin.class);
                     } catch (ClassNotFoundException e) {
                         throw new RuntimeException("Class not found while mapping model data to typeIDs. Should never happen.", e);
                     }
                 });
-        objectMapper.addMixIn(Object.class, PolymorphicObjectMixin.class);
+        builder.addMixIn(Object.class, PolymorphicObjectMixin.class);
+
+        JsonTypeInfo.Value typeInfo = JsonTypeInfo.Value.construct(
+                JsonTypeInfo.Id.CUSTOM,
+                JsonTypeInfo.As.PROPERTY,
+                Constants.DOLLAR_TYPE,
+                null,   // defaultImpl
+                true,   // idVisible
+                null, // requireTypeIdForSubtypes
+                null); // writeTypeIdForDefaultImpl
 
         ModelDataTypeResolver mapResolverBuilder = new ModelDataTypeResolver();
-        mapResolverBuilder.init(JsonTypeInfo.Id.CUSTOM, new ModelDataTypeIdResolver());
-        mapResolverBuilder.inclusion(JsonTypeInfo.As.PROPERTY);
-        mapResolverBuilder.typeProperty(Constants.DOLLAR_TYPE);
-        mapResolverBuilder.typeIdVisibility(true);
-        objectMapper.setDefaultTyping(mapResolverBuilder);
+        builder.setDefaultTyping(mapResolverBuilder.init(typeInfo, new ModelDataTypeIdResolver()));
 
+        JsonMapper objectMapper = builder.build();
         traceBeanInitialization(objectMapper);
         return objectMapper;
     }
@@ -224,7 +237,7 @@ public class DxaSpringInitialization {
         }
 
         @Override
-        public View resolveViewName(String viewName, Locale locale) throws Exception {
+        public View resolveViewName(@NonNull String viewName, @NonNull Locale locale) throws Exception {
             return super.resolveViewName(processDeviceFamily(viewName), locale);
         }
 
@@ -234,7 +247,8 @@ public class DxaSpringInitialization {
     private static class OptionalJstlView extends JstlView {
 
         @Override
-        public boolean checkResource(Locale locale) throws Exception {
+        public boolean checkResource(@NonNull Locale locale) {
+            assert this.getUrl() != null;
             boolean exists = ApplicationContextHolder.getContext().getResource(this.getUrl()).exists();
             if (exists) {
                 log.debug("Found view in application context: {}", this.getUrl());

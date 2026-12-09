@@ -1,6 +1,5 @@
 package com.sdl.webapp.common.impl;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sdl.webapp.common.impl.interceptor.StaticContentInterceptor;
 import com.sdl.webapp.common.impl.interceptor.ThreadLocalInterceptor;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -11,23 +10,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.ComponentScan;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.converter.ByteArrayHttpMessageConverter;
-import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.ResourceHttpMessageConverter;
-import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.feed.AtomFeedHttpMessageConverter;
-import org.springframework.http.converter.feed.RssChannelHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
-import org.springframework.http.converter.support.AllEncompassingFormHttpMessageConverter;
-import org.springframework.http.converter.xml.Jaxb2RootElementHttpMessageConverter;
-import org.springframework.http.converter.xml.SourceHttpMessageConverter;
-import org.springframework.util.ClassUtils;
+import org.springframework.http.converter.*;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Collections;
-import java.util.List;
 
 @Configuration
 @EnableWebMvc
@@ -35,7 +25,7 @@ import java.util.List;
 public class SpringConfiguration implements WebMvcConfigurer {
 
     @Autowired
-    private ObjectMapper objectMapper;
+    private JsonMapper objectMapper;
 
     @Autowired(required = false)
     private StaticContentInterceptor staticContentInterceptor = null;
@@ -55,23 +45,9 @@ public class SpringConfiguration implements WebMvcConfigurer {
     }
 
     @Override
-    public void configureMessageConverters(List<HttpMessageConverter<?>> converters) {
-        converters.add(mappingJackson2HttpMessageConverter());
-
-        converters.add(new ByteArrayHttpMessageConverter());
-        converters.add(getStringHttpMessageConverter());
-        converters.add(new ResourceHttpMessageConverter());
-        converters.add(new SourceHttpMessageConverter<>());
-        converters.add(new AllEncompassingFormHttpMessageConverter());
-
-        ClassLoader classLoader = getClass().getClassLoader();
-        if (ClassUtils.isPresent("jakarta.xml.bind.Binder", classLoader)) {
-            converters.add(new Jaxb2RootElementHttpMessageConverter());
-        }
-        if (ClassUtils.isPresent("com.sun.syndication.feed.WireFeed", classLoader)) {
-            converters.add(new AtomFeedHttpMessageConverter());
-            converters.add(new RssChannelHttpMessageConverter());
-        }
+    public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
+        builder.withJsonConverter(mappingJacksonJsonHttpMessageConverter())
+                .withStringConverter(getStringHttpMessageConverter());
     }
 
     @Bean
@@ -100,9 +76,7 @@ public class SpringConfiguration implements WebMvcConfigurer {
     }
 
     @Bean
-    public MappingJackson2HttpMessageConverter mappingJackson2HttpMessageConverter() {
-        MappingJackson2HttpMessageConverter jsonConverter = new MappingJackson2HttpMessageConverter();
-        jsonConverter.setObjectMapper(objectMapper);
-        return jsonConverter;
+    public JacksonJsonHttpMessageConverter mappingJacksonJsonHttpMessageConverter() {
+        return new JacksonJsonHttpMessageConverter(objectMapper);
     }
 }

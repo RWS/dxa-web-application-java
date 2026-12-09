@@ -1,9 +1,8 @@
 package com.sdl.webapp.common.api.serialization.json;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.ser.BeanPropertyWriter;
-import com.fasterxml.jackson.databind.ser.PropertyWriter;
-import com.fasterxml.jackson.databind.ser.impl.SimpleBeanPropertyFilter;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ser.PropertyWriter;
+import tools.jackson.databind.ser.std.SimpleBeanPropertyFilter;
 import com.google.common.base.Predicate;
 import com.google.common.collect.Iterables;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,14 +19,8 @@ public final class DxaViewModelJsonChainFilter extends SimpleBeanPropertyFilter 
      */
     public static final String FILTER_NAME = "ViewModelFilter";
 
-    @SuppressWarnings("SpringAutowiredFieldsWarningInspection")
     @Autowired
     private List<DxaViewModelJsonPropertyFilter> filters;
-
-    @Override
-    protected boolean include(BeanPropertyWriter writer) {
-        return true;
-    }
 
     @Override
     protected boolean include(final PropertyWriter writer) {

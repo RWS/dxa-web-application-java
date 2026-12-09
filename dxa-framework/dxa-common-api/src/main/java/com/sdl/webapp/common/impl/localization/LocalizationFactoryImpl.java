@@ -1,8 +1,9 @@
 package com.sdl.webapp.common.impl.localization;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.ServletContext;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.google.common.base.Strings;
 import com.sdl.webapp.common.api.content.ContentProvider;
 import com.sdl.webapp.common.api.content.StaticContentItem;
@@ -92,11 +93,11 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
         loadResources(id, path, builder);
 
         List<JsonSchema> semanticSchemas = parseJsonFileObject(contentProvider,
-                SEMANTIC_SCHEMAS_PATH, id, path, new TypeReference<List<JsonSchema>>() {
+                SEMANTIC_SCHEMAS_PATH, id, path, new TypeReference<>() {
                 });
 
         List<JsonVocabulary> semanticVocabularies = parseJsonFileObject(contentProvider,
-                SEMANTIC_VOCABULARIES_PATH, id, path, new TypeReference<List<JsonVocabulary>>() {
+                SEMANTIC_VOCABULARIES_PATH, id, path, new TypeReference<>() {
                 });
 
         List<SemanticSchema> schemas = convertSemantics(semanticSchemas, semanticVocabularies);
@@ -161,12 +162,12 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
         JsonNode jsonNode = configRootNode.get(nodeName);
         if (jsonNode == null) {
             LOG.debug("Could not find a node '{}' within config '{}', returning {} by default",
-                    nodeName, configRootNode.asText(), defaultValue);
+                    nodeName, configRootNode, defaultValue);
             return defaultValue;
         }
         String result = jsonNode.asText(defaultValue);
         LOG.debug("Found a node '{}' within config '{}', returning {}",
-                nodeName, configRootNode.asText(), result);
+                nodeName, configRootNode, result);
         return result;
     }
 
@@ -178,18 +179,18 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
         JsonNode jsonNode = configRootNode.get(nodeName);
         if (jsonNode == null) {
             LOG.debug("Could not find a node '{}' within config '{}', returning {} by default",
-                    nodeName, configRootNode.asText(), defaultValue);
+                    nodeName, configRootNode, defaultValue);
             return defaultValue;
         }
         boolean result = jsonNode.asBoolean(defaultValue);
         LOG.debug("Found a node '{}' within config '{}', returning {}",
-                nodeName, configRootNode.asText(), result);
+                nodeName, configRootNode, result);
         return result;
     }
 
     private List<SiteLocalizationImpl> loadSiteLocalizations(JsonNode configRootNode) {
         return objectMapper.convertValue(configRootNode.get(SITE_LOCALIZATIONS_NODE_NAME),
-                new TypeReference<List<SiteLocalizationImpl>>() {
+                new TypeReference<>() {
                 });
     }
 
@@ -207,7 +208,7 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
         try {
             StaticContentItem item = contentProvider.getStaticContent(VERSION_PATH, id, path);
             try (InputStream in = item.getContent()) {
-                builder.setVersion(objectMapper.readTree(in).get("version").asText());
+                builder.setVersion(objectMapper.readTree(in).get("version").asString());
                 builder.setHtmlDesignPublished(true);
                 return true;
             }
@@ -226,12 +227,14 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
     private boolean loadVersionFromWebapp(String id,
                                           String path,
                                           LocalizationImpl.Builder builder) throws LocalizationFactoryException {
-        File file = new File(new File(webApplicationContext.getServletContext().getRealPath("/")), DEFAULT_VERSION_PATH);
+        ServletContext servletContext = webApplicationContext.getServletContext();
+        assert servletContext != null;
+        File file = new File(new File(servletContext.getRealPath("/")), DEFAULT_VERSION_PATH);
         if (!file.exists()) {
             throw new LocalizationFactoryException("File not found: " + file.getPath());
         }
         try (InputStream in = new FileInputStream(file)) {
-            builder.setVersion(objectMapper.readTree(in).get("version").asText());
+            builder.setVersion(objectMapper.readTree(in).get("version").asString());
             builder.setHtmlDesignPublished(false);
             return true;
         } catch (Exception e) {
@@ -272,12 +275,10 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
                               String path,
                               LocalizationImpl.Builder builder) throws LocalizationFactoryException {
         JsonNode includesRootNode = parseJsonFileTree(contentProvider, INCLUDES_PATH, id, path);
-        Iterator<Map.Entry<String, JsonNode>> i = includesRootNode.fields();
-        while (i.hasNext()) {
-            Map.Entry<String, JsonNode> entry = i.next();
+        for (Map.Entry<String, JsonNode> entry : includesRootNode.properties()) {
             String pageTypeId = entry.getKey();
             for (JsonNode value : entry.getValue()) {
-                builder.addInclude(pageTypeId, value.asText());
+                builder.addInclude(pageTypeId, value.asString());
             }
         }
     }
@@ -357,16 +358,14 @@ public class LocalizationFactoryImpl implements LocalizationFactory {
             return map;
         }
         for (JsonNode subFileNode : filesNode) {
-            String subFilePath = subFileNode.asText();
+            String subFilePath = subFileNode.asString();
             if (Strings.isNullOrEmpty(subFilePath)) {
                 continue;
             }
             String prefix = subFilePath.substring(subFilePath.lastIndexOf('/') + 1, subFilePath.lastIndexOf('.') + 1);
-            Iterator<Map.Entry<String, JsonNode>> i = parseJsonFileTree(contentProvider, subFilePath, locId, locPath).fields();
-            while (i.hasNext()) {
-                Map.Entry<String, JsonNode> entry = i.next();
+            for (Map.Entry<String, JsonNode> entry : parseJsonFileTree(contentProvider, subFilePath, locId, locPath).properties()) {
                 LOG.debug("Subfile: {}", prefix + entry.getKey());
-                map.put(prefix + entry.getKey(), entry.getValue().asText());
+                map.put(prefix + entry.getKey(), entry.getValue().asString());
             }
         }
         return map;

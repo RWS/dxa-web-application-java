@@ -1,7 +1,7 @@
 package com.sdl.dxa.api.datamodel.model.unknown;
 
-import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tools.jackson.databind.annotation.JsonSerialize;
 import com.google.common.base.Objects;
 
 /**

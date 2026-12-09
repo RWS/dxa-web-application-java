@@ -58,7 +58,8 @@ public final class FileUtils {
         }
         boolean alreadyExists = parentFile.exists();
         if (!alreadyExists && createIfNot) {
-            boolean createdPath = parentFile.mkdirs();
+            // mkdirs() returns false if another thread created the folder in the meantime
+            boolean createdPath = parentFile.mkdirs() || parentFile.isDirectory();
             if (!createdPath) {
                 throw new IOException("Cannot create a path to file: " + file.getAbsolutePath());
             }

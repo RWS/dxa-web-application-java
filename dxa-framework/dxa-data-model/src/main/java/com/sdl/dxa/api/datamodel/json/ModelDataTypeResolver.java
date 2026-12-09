@@ -1,25 +1,27 @@
 package com.sdl.dxa.api.datamodel.json;
 
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
-import com.fasterxml.jackson.core.JsonGenerator;
-import com.fasterxml.jackson.core.type.WritableTypeId;
-import com.fasterxml.jackson.databind.DeserializationConfig;
-import com.fasterxml.jackson.databind.JavaType;
-import com.fasterxml.jackson.databind.SerializationConfig;
-import com.fasterxml.jackson.databind.introspect.ClassIntrospector;
-import com.fasterxml.jackson.databind.jsontype.*;
-import com.fasterxml.jackson.databind.jsontype.impl.AsPropertyTypeDeserializer;
-import com.fasterxml.jackson.databind.jsontype.impl.AsPropertyTypeSerializer;
-import com.fasterxml.jackson.databind.jsontype.impl.StdTypeResolverBuilder;
-import com.fasterxml.jackson.databind.type.TypeFactory;
 import com.sdl.dxa.api.datamodel.model.unknown.UnknownModelData;
 import lombok.extern.slf4j.Slf4j;
 import org.jetbrains.annotations.NotNull;
+import tools.jackson.core.JsonGenerator;
+import tools.jackson.core.type.WritableTypeId;
+import tools.jackson.databind.*;
+import tools.jackson.databind.introspect.MixInResolver;
+import tools.jackson.databind.jsontype.BasicPolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.NamedType;
+import tools.jackson.databind.jsontype.PolymorphicTypeValidator;
+import tools.jackson.databind.jsontype.TypeDeserializer;
+import tools.jackson.databind.jsontype.TypeIdResolver;
+import tools.jackson.databind.jsontype.TypeResolverBuilder;
+import tools.jackson.databind.jsontype.TypeSerializer;
+import tools.jackson.databind.jsontype.impl.AsPropertyTypeDeserializer;
+import tools.jackson.databind.jsontype.impl.AsPropertyTypeSerializer;
+import tools.jackson.databind.jsontype.impl.StdTypeResolverBuilder;
 
-import java.io.IOException;
 import java.util.Collection;
 
-import static com.fasterxml.jackson.databind.type.TypeFactory.unknownType;
+import static tools.jackson.databind.type.TypeFactory.unknownType;
 import static com.google.common.primitives.Primitives.isWrapperType;
 
 /**
@@ -28,21 +30,25 @@ import static com.google.common.primitives.Primitives.isWrapperType;
 @Slf4j
 public class ModelDataTypeResolver extends StdTypeResolverBuilder {
 
+    public ModelDataTypeResolver() {
+        super(JsonTypeInfo.Id.CUSTOM, JsonTypeInfo.As.PROPERTY, null, null);
+    }
+
     @Override
-    public TypeSerializer buildTypeSerializer(SerializationConfig config, JavaType baseType, Collection<NamedType> subtypes) {
-        return useForType(baseType, config) ?
+    public TypeSerializer buildTypeSerializer(SerializationContext context, JavaType baseType, Collection<NamedType> subtypes) {
+        return useForType(baseType, context) ?
                 (_includeAs == JsonTypeInfo.As.PROPERTY ?
-                        buildModelDataTypeSerializer(config, baseType, subtypes) :
-                        super.buildTypeSerializer(config, baseType, subtypes)) :
+                        buildModelDataTypeSerializer(context, baseType, subtypes) :
+                        super.buildTypeSerializer(context, baseType, subtypes)) :
                 null;
     }
 
     @Override
-    public TypeDeserializer buildTypeDeserializer(DeserializationConfig config, JavaType baseType, Collection<NamedType> subtypes) {
-        return useForType(baseType, config) ?
+    public TypeDeserializer buildTypeDeserializer(DeserializationContext context, JavaType baseType, Collection<NamedType> subtypes) {
+        return useForType(baseType, context) ?
                 (_includeAs == JsonTypeInfo.As.PROPERTY ?
-                        buildModelDataTypeDeserializer(config, baseType, subtypes)
-                        : super.buildTypeDeserializer(config, baseType, subtypes)) :
+                        buildModelDataTypeDeserializer(context, baseType, subtypes)
+                        : super.buildTypeDeserializer(context, baseType, subtypes)) :
                 null;
     }
 
@@ -51,52 +57,40 @@ public class ModelDataTypeResolver extends StdTypeResolverBuilder {
         return new ModelDataTypeResolver();
     }
 
-    private boolean useForType(JavaType t, ClassIntrospector.MixInResolver mixInResolver) {
+    private boolean useForType(JavaType t, DatabindContext context) {
+        MixInResolver mixInResolver = context.getConfig();
         Class<?> mixin = mixInResolver.findMixInClassFor(t.getRawClass());
         return mixin != null && PolymorphicObjectMixin.class.isAssignableFrom(mixin);
     }
 
     @NotNull
-    private TypeDeserializer buildModelDataTypeDeserializer(DeserializationConfig config, JavaType baseType, Collection<NamedType> subtypes) {
-        TypeIdResolver idRes = idResolver(config, baseType, getTypeValidator(), subtypes, false, true);
-        return new AsPropertyTypeDeserializer(baseType, idRes, _typeProperty, _typeIdVisible,
-                TypeFactory.defaultInstance().constructSpecializedType(unknownType(), UnknownModelData.class));
+    private TypeDeserializer buildModelDataTypeDeserializer(DeserializationContext context, JavaType baseType, Collection<NamedType> subtypes) {
+        TypeIdResolver idRes = idResolver(context, baseType, getTypeValidator(), subtypes, false, true);
+        JavaType defaultImpl = context.getTypeFactory()
+                .constructSpecializedType(unknownType(), UnknownModelData.class);
+        return new AsPropertyTypeDeserializer(baseType, idRes, _typeProperty, _typeIdVisible, defaultImpl,
+                JsonTypeInfo.As.PROPERTY, _strictTypeIdHandling(context, baseType));
     }
 
-    private TypeSerializer buildModelDataTypeSerializer(SerializationConfig config, JavaType baseType, Collection<NamedType> subtypes) {
-        TypeIdResolver idRes = idResolver(config, baseType, getTypeValidator(), subtypes, true, false);
+    private TypeSerializer buildModelDataTypeSerializer(SerializationContext context, JavaType baseType, Collection<NamedType> subtypes) {
+        TypeIdResolver idRes = idResolver(context, baseType, getTypeValidator(), subtypes, true, false);
         return new DxaAsPropertyTypeSerializer(idRes);
     }
 
     private class DxaAsPropertyTypeSerializer extends AsPropertyTypeSerializer {
 
         DxaAsPropertyTypeSerializer(TypeIdResolver idRes) {
-            super(idRes, null, ModelDataTypeResolver.this._typeProperty);
+            super(idRes, null, ModelDataTypeResolver.this._typeProperty, null);
         }
 
         @Override
-        public void writeTypePrefixForScalar(Object value, JsonGenerator g) {
-            // does nothing, we don't need type information for scalars
+        public WritableTypeId writeTypePrefix(JsonGenerator g, SerializationContext context, WritableTypeId idMetadata) {
+            return isWrapperType(idMetadata.forValue.getClass()) ? idMetadata : super.writeTypePrefix(g, context, idMetadata);
         }
 
         @Override
-        public void writeTypeSuffixForScalar(Object value, JsonGenerator g) {
-            // does nothing, we don't need type information for scalars
-        }
-
-        @Override
-        public void writeTypePrefixForScalar(Object value, JsonGenerator g, Class<?> type) {
-            // does nothing, we don't need type information for scalars
-        }
-
-        @Override
-        public WritableTypeId writeTypePrefix(JsonGenerator g, WritableTypeId idMetadata) throws IOException {
-            return isWrapperType(idMetadata.forValue.getClass()) ? idMetadata : super.writeTypePrefix(g, idMetadata);
-        }
-
-        @Override
-        public WritableTypeId writeTypeSuffix(JsonGenerator g, WritableTypeId idMetadata) throws IOException {
-            return isWrapperType(idMetadata.forValue.getClass()) ? idMetadata : super.writeTypeSuffix(g, idMetadata);
+        public WritableTypeId writeTypeSuffix(JsonGenerator g, SerializationContext context, WritableTypeId idMetadata) {
+            return isWrapperType(idMetadata.forValue.getClass()) ? idMetadata : super.writeTypeSuffix(g, context, idMetadata);
         }
     }
 

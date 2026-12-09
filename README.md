@@ -4,6 +4,7 @@ Build status
 ------------
 Java CI with Maven:
 - Develop - ![Build Status](https://github.com/sdl/dxa-web-application-java/workflows/Build/badge.svg)
+- 2.3 -![Build Status](https://github.com/sdl/dxa-web-application-java/workflows/Build/badge.svg?branch=release%2F2.3)
 - 2.2 -![Build Status](https://github.com/sdl/dxa-web-application-java/workflows/Build/badge.svg?branch=release%2F2.2) 
 - 1.8 -![Build Status](https://github.com/sdl/dxa-web-application-java/workflows/Build/badge.svg?branch=release%2F1.8)
 
@@ -48,6 +49,14 @@ Compatibility Matrices
         <td nowrap="nowrap" align="center">✔️</td>
         <td nowrap="nowrap" align="center">✔️</td>
     </tr>
+    <tr text-align="center">
+        <td nowrap="nowrap">2.4.x</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+    </tr>
 </table>
 
 <table>
@@ -56,15 +65,19 @@ Compatibility Matrices
         <th nowrap="nowrap">JDK 1.8</th>
         <th nowrap="nowrap">JDK 11</th>
         <th nowrap="nowrap">JDK 17</th>
+        <th nowrap="nowrap">JDK 25</th>
         <th nowrap="nowrap">Tomcat 9</th>
         <th nowrap="nowrap">Tomcat 10</th>
+        <th nowrap="nowrap">Tomcat 11</th>
     </tr>
     <tr>
         <td nowrap="nowrap">2.2.x</td>
         <td nowrap="nowrap" align="center">✔️</td>
         <td nowrap="nowrap" align="center">✔️</td>
         <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">❌</td>
         <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">❌</td>
         <td nowrap="nowrap" align="center">❌</td>
     </tr>
     <tr text-align="center">
@@ -73,11 +86,23 @@ Compatibility Matrices
         <td nowrap="nowrap" align="center">❌</td>
         <td nowrap="nowrap" align="center">✔️</td>
         <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+    </tr>
+    <tr text-align="center">
+        <td nowrap="nowrap">2.4.x</td>
+        <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">✔️</td>
+        <td nowrap="nowrap" align="center">❌</td>
+        <td nowrap="nowrap" align="center">✔️</td>
         <td nowrap="nowrap" align="center">✔️</td>
     </tr>
 </table>
 
-The latest `DXA 2.3` version includes the `Spring Framework version 7` and `Jakarta Servlet API` as dependencies.
+The latest `DXA 2.4` version includes the `Spring Framework version 7`, `Jakarta Servlet API` and `Jackson 3` as dependencies.
 
 Build
 -----
@@ -146,7 +171,7 @@ On Windows, you can also just run `get-started.cmd` script at first run.
 
 DD4T support
 ------------
-DD4T 2.1 for Java is incorporated into the DXA codebase in the `dxa-compatible` artifact. As a result, when migrating from DD4T to DXA, you do not need separate dependencies on DD4T.
+DD4T is no longer supported from version 2.4.
 
 
 DXD version
@@ -162,7 +187,7 @@ DXA publishes SNAPSHOT versions to Sonatype. To use them, configure `https://oss
 
 License
 -------
-Copyright (c) 2014-2024 RWS Group.
+Copyright (c) 2014-2026 RWS Group.
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.

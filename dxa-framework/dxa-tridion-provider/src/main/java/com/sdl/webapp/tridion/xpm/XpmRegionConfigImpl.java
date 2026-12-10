@@ -43,7 +43,7 @@ public class XpmRegionConfigImpl implements XpmRegionConfig {
      * <p>Constructor for XpmRegionConfigImpl.</p>
      *
      * @param contentProvider a {@link com.sdl.webapp.common.api.content.ContentProvider} object.
-     * @param objectMapper    a {@link com.fasterxml.jackson.databind.ObjectMapper} object.
+     * @param objectMapper    a {@code tools.jackson.databind.ObjectMapper} object.
      */
     @Autowired
     public XpmRegionConfigImpl(ContentProvider contentProvider,
